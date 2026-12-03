@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="CashDesk">
 <title>CashDesk — Самообслуживание</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
@@ -188,6 +191,10 @@ header{position:sticky;top:0;z-index:20;background:rgba(19,26,46,.92);backdrop-f
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast span{overflow:hidden;text-overflow:ellipsis}
 .toast button{background:var(--primary);color:#04110a;padding:7px 14px;border-radius:999px;font-weight:800;font-size:.85rem;flex-shrink:0}
+body.kb-on .backdrop.open:not(#kb){padding-bottom:var(--kb-h,0px)}
+body.kb-on .backdrop:not(#kb) .sheet{max-height:calc(100dvh - var(--kb-h,0px) - 24px)}
+body.kb-on .overlay{padding-bottom:var(--kb-h,0px)}
+body.kb-on .view.active{padding-bottom:var(--kb-h,0px)}
 </style>
 </head>
 <body>
@@ -258,8 +265,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(19,26,46,.92);backdrop-f
     </section>
 
     <div class="bags" id="bags" style="display:flex;gap:8px;flex-wrap:wrap"></div>
-    <div class="chips" id="catTabs"></div>
-    <div class="pgrid" id="catProducts"></div>
+    <button class="btn ghost block" data-act="openCatalog">🛍 Выбрать товары</button>
 
     <section class="card">
       <div class="cart-head">
@@ -279,6 +285,19 @@ header{position:sticky;top:0;z-index:20;background:rgba(19,26,46,.92);backdrop-f
         <div class="saved hidden" id="saved"></div>
       </div>
       <button class="pay-btn" id="payBtn" data-act="pay" disabled>ОПЛАТИТЬ</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== КАТАЛОГ ===== -->
+<section class="view" id="v-catalog">
+  <div class="wrap shop">
+    <div class="chips" id="catTabs"></div>
+    <div class="pgrid" id="catProducts"></div>
+  </div>
+  <div class="checkout">
+    <div class="checkout-in">
+      <button class="btn ghost block" data-act="goShop">← Назад в корзину</button>
     </div>
   </div>
 </section>
@@ -393,7 +412,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(19,26,46,.92);backdrop-f
 <!-- Чек -->
 <div class="backdrop" id="receiptModal">
   <div class="sheet">
-    <div class="sheet-head"><span class="sheet-title" id="recTitle">✅ Оплата прошла!</span><button class="x" data-act="receiptDone">✕</button></div>
+    <div class="sheet-head"><span class="sheet-title" id="recTitle">✅ Оплата прошла!</span><button class="x" data-act="receiptX">✕</button></div>
     <div class="paper">
       <div class="c"><b id="recStore"></b><br>ФИСКАЛЬНЫЙ ЧЕК (СИМУЛЯЦИЯ)<br><span id="recDate" style="font-size:.78rem"></span></div>
       <hr><div id="recItems"></div><hr>
@@ -406,7 +425,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(19,26,46,.92);backdrop-f
     </div>
     <div class="stack">
       <button class="btn ghost block" data-act="downloadReceipt">💾 Сохранить чек (картинкой)</button>
-      <button class="btn primary block" id="recDoneBtn" data-act="receiptDone">Готово</button>
+      <div class="grid2" id="recSaleBtns"><button class="btn ghost block" data-act="receiptAgain">＋ Ещё покупка</button><button class="btn primary block" data-act="receiptDone">Выйти</button></div>
+      <button class="btn primary block hidden" id="recDoneBtn" data-act="receiptDone">Закрыть</button>
     </div>
   </div>
 </div>
@@ -658,14 +678,18 @@ function kbOpenFor(el) {
     minLen: +el.dataset.min || 0,
     dec: el.dataset.dec === '1',
     shift: false,
+    el,
     onChange: v => setFieldRaw(el, v)
   };
   $('kb').classList.add('open');
   kbRender();
+  setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80);
 }
 
 function kbRender() {
   if (!kb) return;
+  document.body.classList.add('kb-on');
+  requestAnimationFrame(() => document.documentElement.style.setProperty('--kb-h', $('kb').querySelector('.kb-sheet').offsetHeight + 'px'));
   $('kbTitle').textContent = kb.title;
   const shown = kb.masked ? '•'.repeat(kb.value.length) : kb.value;
   $('kbPrev').textContent = shown || ' ';
@@ -703,6 +727,7 @@ function kbKey(t) {
 
 function kbClose() {
   kb = null;
+  document.body.classList.remove('kb-on');
   $('kb').classList.remove('open');
 }
 
@@ -934,6 +959,7 @@ function renderHeader() {
   if (view === 'start') return btn.classList.add('hidden');
   btn.classList.remove('hidden');
   if (view === 'profile') { btn.textContent = '🛒 Покупки'; btn.dataset.act = 'goShop'; }
+  else if (view === 'catalog') { btn.textContent = '← Корзина'; btn.dataset.act = 'goShop'; }
   else if (me) { btn.textContent = '👤 ' + (me.full_name || 'Профиль'); btn.dataset.act = 'openProfile'; }
   else { btn.textContent = '← Выйти'; btn.dataset.act = 'goStartAsk'; }
 }
@@ -1192,7 +1218,8 @@ async function doPay(method) {
   closeModal('paymentModal');
   renderReceipt(rec);
   $('recTitle').textContent = '✅ Оплата прошла!';
-  $('recDoneBtn').textContent = 'Готово';
+  $('recSaleBtns').classList.remove('hidden');
+  $('recDoneBtn').classList.add('hidden');
   openModal('receiptModal');
 }
 
@@ -1220,13 +1247,24 @@ function openReceiptView(idx) {
   lastReceipt = r; receiptMode = 'view';
   renderReceipt(r);
   $('recTitle').textContent = '🧾 Чек из истории';
-  $('recDoneBtn').textContent = 'Закрыть';
+  $('recSaleBtns').classList.add('hidden');
+  $('recDoneBtn').classList.remove('hidden');
   openModal('receiptModal');
 }
 
 function receiptDone() {
   closeModal('receiptModal');
   if (receiptMode === 'sale') goStart();
+}
+function receiptAgain() {
+  closeModal('receiptModal');
+  cart = [];
+  renderAll();
+  showView('shop');
+}
+function receiptX() {
+  if (receiptMode === 'sale') receiptAgain();
+  else closeModal('receiptModal');
 }
 
 function wrapText(s, max) {
@@ -1713,6 +1751,9 @@ const ACTIONS = {
   payCard: () => doPay('card'),
   payStore: () => doPay('store'),
   receiptDone: () => receiptDone(),
+  receiptAgain: () => receiptAgain(),
+  receiptX: () => receiptX(),
+  openCatalog: () => showView('catalog'),
   viewReceipt: el => openReceiptView(+el.dataset.idx),
   downloadReceipt: () => downloadReceipt(),
   staffLogin: () => { closeModal('staffModal'); openAdmin('products'); },
@@ -1776,6 +1817,9 @@ applyZoom();
 renderAll();
 renderFsBanner();
 if (!fsOn()) setTimeout(() => openModal('fsModal'), 300);
+</script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
 </html>
