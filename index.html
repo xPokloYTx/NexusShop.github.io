@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CashDesk">
+<title>CashDesk — Самообслуживание</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+:root{--bg:#0b1020;--surface:#131a2e;--surface-2:#1b2440;--border:#26315a;--text:#e8edf8;--muted:#8a96b8;--primary:#22c55e;--primary-2:#16a34a;--accent:#38bdf8;--danger:#f43f5e;--warning:#f59e0b;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:none;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:not-allowed}
+.hidden{display:none !important}
+.sub{font-size:.85rem;color:var(--muted);line-height:1.45}
+.empty{text-align:center;color:var(--muted);padding:24px 12px;font-size:.92rem;line-height:1.5}
+.lbl{display:block;font-size:.85rem;font-weight:700;color:var(--muted);margin-bottom:6px}
+
+/* Шапка и банер полного экрана */
+.fsbar{display:flex;align-items:center;gap:8px;justify-content:space-between;background:#1e293b;padding:8px 12px;font-size:.85rem;font-weight:600}
+.fsbar .btn{height:34px;padding:0 12px;font-size:.8rem}
+header{position:sticky;top:0;z-index:20;background:rgba(19,26,46,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:calc(8px + env(safe-area-inset-top)) 14px 8px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.05rem}
+.logo b{background:linear-gradient(135deg,var(--primary),var(--accent));color:#04110a;padding:3px 8px;border-radius:8px;font-size:.8rem}
+.hdr-right{display:flex;gap:8px;align-items:center}
+.icon-btn{min-height:42px;padding:0 14px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border);font-weight:700;font-size:.9rem;white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+.gear-btn{width:42px;height:42px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border);font-size:1rem;opacity:.5;flex-shrink:0}
+.gear-btn:active{opacity:1}
+
+/* Экраны */
+.view{display:none;flex:1;flex-direction:column}
+.view.active{display:flex}
+.wrap{flex:1;width:100%;max-width:600px;margin:0 auto;padding:14px 14px 24px;display:flex;flex-direction:column;gap:14px}
+.wrap.shop{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.start{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:18px;max-width:460px;width:100%;margin:0 auto}
+.hero{text-align:center}
+.hero-icon{font-size:2.8rem;margin-bottom:6px}
+.hero h1{font-size:1.5rem;font-weight:900;margin-bottom:6px}
+
+/* Карточки и кнопки */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:14px}
+.field{margin-bottom:12px}
+.kin{width:100%;height:50px;padding:0 14px;border-radius:14px;border:1px solid var(--border);background:var(--surface-2);font-size:16px;outline:none;cursor:pointer;color:var(--text)}
+.kin:focus{border-color:var(--accent)}
+.kin[disabled]{opacity:.5;cursor:not-allowed}
+.btn{height:50px;padding:0 16px;border-radius:14px;font-weight:700;font-size:.95rem;background:var(--accent);color:#04111c;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--primary);color:#04110a}
+.btn.ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
+.btn.danger{background:var(--danger);color:#fff}
+.btn.block{width:100%;height:54px;font-size:1rem}
+.btn.sm{height:36px;font-size:.8rem;padding:0 10px}
+.row{display:flex;gap:8px;align-items:center}
+.row > *{flex:1;min-width:0}
+.row > .btn{flex:0 0 auto}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.or{text-align:center;color:var(--muted);font-size:.85rem}
+.link{color:var(--accent);font-weight:700;font-size:.9rem;min-height:40px;padding:0 4px}
+.chip{flex:0 0 auto;min-height:40px;padding:0 14px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-weight:600;font-size:.88rem;white-space:nowrap}
+.chip.on{background:var(--primary);color:#04110a;border-color:var(--primary)}
+.chip.bag{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.4);color:#bae6fd}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.tabs{display:flex;gap:6px;overflow-x:auto;background:var(--surface-2);border-radius:14px;padding:4px;scrollbar-width:none}
+.tab{flex:1 0 auto;height:42px;padding:0 12px;border-radius:11px;font-weight:700;color:var(--muted);font-size:.88rem;white-space:nowrap}
+.tab.on{background:var(--surface);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.tab:disabled{opacity:.35}
+.x{width:40px;height:40px;border-radius:50%;background:var(--surface-2);font-size:1rem;color:var(--muted);flex-shrink:0}
+.age{background:rgba(244,63,94,.2);color:#fecdd3;font-size:.7rem;font-weight:800;padding:1px 6px;border-radius:7px;margin-left:4px}
+.badge{background:rgba(244,63,94,.15);color:#fda4af;border:1px solid rgba(244,63,94,.35);font-size:.72rem;font-weight:800;padding:1px 6px;border-radius:7px}
+
+/* Товары */
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pcard{background:var(--surface-2);border-radius:14px;padding:12px;text-align:left;min-height:74px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.pcard:active{background:var(--border)}
+.pname{font-weight:700;font-size:.92rem;line-height:1.25}
+.pprice{font-weight:800;color:var(--accent);font-size:.9rem}
+.result{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface-2);text-align:left;width:100%;min-height:56px}
+.result:active{background:var(--border)}
+.result small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+.result .price{font-weight:800;white-space:nowrap}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:var(--surface-2)}
+.item-info{flex:1;min-width:0}
+.item-name{font-weight:700;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item-sub{font-size:.78rem;color:var(--muted);margin-top:2px}
+
+/* Корзина */
+.cart-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;margin-bottom:10px;border-bottom:1px dashed var(--border)}
+.cart-title{font-weight:800}
+.line{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--surface-2)}
+.line-name{font-weight:700;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.line-meta{font-size:.8rem;color:var(--muted);margin-top:3px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.line-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.line-sum{font-weight:800}
+.old{text-decoration:line-through;color:var(--muted);font-size:.76rem;font-weight:500;margin-right:6px}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:38px;height:38px;border-radius:12px;background:var(--surface);border:1px solid var(--border);font-weight:800;font-size:1.1rem}
+.qty .qv{min-width:52px;height:38px;border-radius:12px;background:var(--surface);border:1px solid var(--border);font-weight:800}
+.checkout{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(19,26,46,.95);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--border);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.checkout-in{max-width:600px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sum-label{font-size:.75rem;color:var(--muted);font-weight:700;letter-spacing:.5px}
+.sum{font-size:1.6rem;font-weight:900;line-height:1.1}
+.saved{font-size:.78rem;color:var(--primary);font-weight:700;margin-top:2px}
+.pay-btn{height:56px;padding:0 26px;border-radius:16px;background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#04110a;font-weight:900;font-size:1.02rem;box-shadow:0 8px 20px rgba(34,197,94,.3)}
+
+/* Сканер */
+.scan-wrap{margin-top:10px}
+.scan-box{position:relative;height:200px;border-radius:14px;overflow:hidden;background:#000}
+[id^="reader-"],[id^="reader-"]>div{width:100%;height:100%}
+[id^="reader-"] video{width:100%!important;height:100%!important;object-fit:cover!important}
+.scanline{position:absolute;left:12%;right:12%;height:2px;background:var(--primary);box-shadow:0 0 12px var(--primary);top:50%;animation:scan 2s ease-in-out infinite;pointer-events:none;z-index:2}
+@keyframes scan{0%,100%{top:30%}50%{top:70%}}
+.flip-btn{position:absolute;right:8px;bottom:8px;z-index:3;height:38px;padding:0 12px;border-radius:12px;background:rgba(19,26,46,.85);border:1px solid var(--border);font-weight:700;font-size:.85rem;color:var(--text)}
+
+/* Модалки и шторки */
+.backdrop{position:fixed;inset:0;background:rgba(2,6,23,.7);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.backdrop.open{display:flex}
+.backdrop.top{z-index:60}
+.backdrop.kbz{z-index:80;background:rgba(2,6,23,.45)}
+.sheet{background:var(--surface);border:1px solid var(--border);width:100%;max-width:600px;max-height:92dvh;overflow-y:auto;overflow-x:hidden;border-radius:24px 24px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+@media(min-width:620px){.backdrop{align-items:center}.sheet{border-radius:24px;max-width:480px}}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px}
+.sheet-title{font-size:1.15rem;font-weight:800}
+.age-box{background:rgba(244,63,94,.1);border:1px solid rgba(244,63,94,.35);border-radius:14px;padding:12px;margin-bottom:12px}
+.age-t{font-weight:700;font-size:.9rem;color:#fda4af;margin-bottom:10px}
+.check-row{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--surface-2);margin-bottom:12px;font-weight:600}
+.check-row input{width:22px;height:22px;accent-color:var(--danger)}
+.screen{background:#070b17;border:1px solid var(--border);border-radius:18px;padding:16px;text-align:center}
+.big{font-size:2rem;font-weight:900;color:var(--accent);margin:4px 0}
+.tap{width:100%;background:linear-gradient(135deg,#2563eb,#10b981);border-radius:18px;padding:20px 14px;color:#fff;animation:glow 1.8s infinite}
+.tap:active{transform:scale(.97)}
+.tap .icon{font-size:2.2rem;margin-bottom:6px}
+.tap .t1{font-weight:800;font-size:1rem}
+.tap .t2{font-size:.78rem;opacity:.9;margin-top:2px}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,.5)}50%{box-shadow:0 0 0 14px rgba(16,185,129,0)}}
+.nfc{font-size:.85rem;color:var(--accent);font-weight:700;text-align:center;margin:10px 0;min-height:1.3em}
+.cust-box{background:var(--surface-2);border-radius:14px;padding:12px;margin-bottom:12px}
+.cust-info{font-size:.85rem;color:var(--muted);line-height:1.5}
+.cust-info b{color:var(--text)}
+.paper{background:#fffbeb;color:#1e293b;font-family:"Courier New",Courier,monospace;padding:18px 14px;border-radius:10px;font-size:.85rem;line-height:1.4}
+.paper .c{text-align:center}
+.paper hr{border:none;border-top:1px dashed #94a3b8;margin:8px 0}
+.paper .r{display:flex;justify-content:space-between;gap:8px;margin:3px 0}
+.paper .sub{font-size:.75rem;color:#64748b;margin-bottom:4px}
+.stack{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.qr-box{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border-radius:14px;padding:12px}
+.qr-box .sub{color:#475569;text-align:center}
+.balances{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bal{background:var(--surface-2);border-radius:14px;padding:12px}
+.bal span{display:block;font-size:.78rem;color:var(--muted);font-weight:700}
+.bal b{font-size:1.15rem;font-weight:900}
+.prof-name{font-weight:900;font-size:1.15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-title{font-weight:800;margin-bottom:8px}
+.bag-row{display:grid;grid-template-columns:1fr 110px;gap:8px;margin-bottom:8px}
+.zoom-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface-2);margin-bottom:10px}
+.zoom-ctl{display:flex;align-items:center;gap:8px}
+.zoom-ctl span{min-width:52px;text-align:center;font-weight:800}
+.mini{min-width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);font-size:1rem}
+
+/* Полноэкранные оверлеи (админка) */
+.overlay{position:fixed;inset:0;z-index:70;background:var(--bg);display:none;flex-direction:column;overflow-y:auto}
+.overlay.open{display:flex}
+.ov-head{position:sticky;top:0;z-index:2;background:rgba(19,26,46,.95);display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--border)}
+
+/* Виртуальная клавиатура */
+.kb-sheet{background:#0f1629;border:1px solid var(--border);width:100%;max-width:720px;border-radius:22px 22px 0 0;padding:12px 10px calc(12px + env(safe-area-inset-bottom));animation:up .18s ease-out}
+.kb-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:800;color:var(--muted);font-size:.9rem;padding:0 4px}
+.kb-prev{background:#070b17;border:1px solid var(--border);border-radius:14px;min-height:50px;padding:10px 14px;font-size:1.25rem;font-weight:800;margin-bottom:10px;word-break:break-all;display:flex;align-items:center}
+.kb-keys{display:flex;flex-direction:column;gap:6px}
+.kb-row{display:flex;gap:6px;justify-content:center}
+.kb-key{flex:1;height:50px;max-width:82px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:1.12rem;font-weight:700;min-width:0}
+.kb-key:active{background:var(--border)}
+.kb-key.wide{flex:1.8;max-width:none;font-size:.9rem}
+.kb-key.ok{background:var(--primary);color:#04110a;border-color:var(--primary);font-weight:900}
+.kb-key.on{background:var(--accent);color:#04111c}
+.kb-key:disabled{opacity:.35}
+
+/* Тост */
+.toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translate(-50%,-14px);background:#0f172a;border:1px solid var(--border);color:#fff;padding:8px 8px 8px 18px;border-radius:999px;font-size:.9rem;font-weight:600;display:flex;gap:10px;align-items:center;opacity:0;pointer-events:none;transition:all .25s;z-index:100;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast span{overflow:hidden;text-overflow:ellipsis}
+.toast button{background:var(--primary);color:#04110a;padding:7px 14px;border-radius:999px;font-weight:800;font-size:.85rem;flex-shrink:0}
+</style>
+</head>
+<body>
+
+<div class="fsbar hidden" id="fsBanner">
+  <span>Для кассы лучше полный экран</span>
+  <div class="row" style="flex:0 0 auto"><button class="btn primary" data-act="fsOn">Включить</button><button class="x" style="width:34px;height:34px" data-act="fsDismiss">✕</button></div>
+</div>
+
+<header>
+  <div class="logo"><b>POS</b> CashDesk</div>
+  <div class="hdr-right">
+    <button class="icon-btn hidden" id="hdrBtn" data-act="goStartAsk"></button>
+    <button class="gear-btn" data-act="adminOpen" title="Служебное">⚙</button>
+  </div>
+</header>
+<div class="toast" id="toast"><span></span></div>
+
+<!-- ===== ВХОД ===== -->
+<section class="view active" id="v-start">
+  <div class="start">
+    <div class="hero">
+      <div class="hero-icon">🛒</div>
+      <h1>Добро пожаловать!</h1>
+      <p class="sub">Войдите, чтобы копить баллы и видеть свои чеки, или продолжите как гость.</p>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <label class="lbl">Почта</label>
+        <input class="kin" id="loginEmail" readonly data-kb="en" data-title="Почта" placeholder="you@mail.ru">
+      </div>
+      <div class="field">
+        <label class="lbl">PIN (6 цифр)</label>
+        <input class="kin" id="loginPin" readonly data-kb="pin" data-min="6" data-max="6" data-title="PIN-код" placeholder="••••••">
+      </div>
+      <button class="btn primary block" data-act="loginStart">Войти</button>
+      <div class="row" style="justify-content:space-between;margin-top:8px">
+        <button class="link" data-act="registerOpen">Создать профиль</button>
+        <button class="link" data-act="forgot">Забыли PIN?</button>
+      </div>
+    </div>
+
+    <div class="or">или</div>
+    <button class="btn ghost block" id="scanBtn-start" data-label="📷 Войти по QR профиля" data-act="scanQR">📷 Войти по QR профиля</button>
+    <div class="scan-wrap hidden" id="scanBox-start">
+      <div class="scan-box"><div id="reader-start"></div><div class="scanline"></div><button class="flip-btn" data-act="camFlip">🔄 Камера</button></div>
+      <div class="sub" id="scanHint-start" style="text-align:center;margin-top:6px"></div>
+    </div>
+
+    <button class="btn ghost block" data-act="guest">Пропустить (как гость)</button>
+  </div>
+</section>
+
+<!-- ===== ПОКУПКИ ===== -->
+<section class="view" id="v-shop">
+  <div class="wrap shop">
+    <section class="card">
+      <button class="btn primary block" id="scanBtn-shop" data-label="📷 Сканировать товар" data-act="scanShop">📷 Сканировать товар</button>
+      <div class="scan-wrap hidden" id="scanBox-shop">
+        <div class="scan-box"><div id="reader-shop"></div><div class="scanline"></div><button class="flip-btn" data-act="camFlip">🔄 Камера</button></div>
+        <div class="sub" id="scanHint-shop" style="text-align:center;margin-top:6px"></div>
+      </div>
+      <div class="field" style="margin:10px 0 0">
+        <input class="kin" id="searchInput" readonly data-kb="ru" data-title="Поиск товара" placeholder="🔍 Название или код">
+      </div>
+      <div class="results hidden" id="results" style="display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:240px;overflow-y:auto"></div>
+    </section>
+
+    <div class="bags" id="bags" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+    <div class="chips" id="catTabs"></div>
+    <div class="pgrid" id="catProducts"></div>
+
+    <section class="card">
+      <div class="cart-head">
+        <span class="cart-title">🧾 Корзина · <span id="itemsCount">0</span></span>
+        <button class="link" data-act="clear" style="color:var(--danger)">Очистить</button>
+      </div>
+      <div class="empty" id="cartEmpty">Корзина пуста. Выберите товар или отсканируйте код.</div>
+      <div class="list" id="cartList"></div>
+    </section>
+  </div>
+
+  <div class="checkout">
+    <div class="checkout-in">
+      <div>
+        <div class="sum-label">К ОПЛАТЕ</div>
+        <div class="sum" id="sum">0.00</div>
+        <div class="saved hidden" id="saved"></div>
+      </div>
+      <button class="pay-btn" id="payBtn" data-act="pay" disabled>ОПЛАТИТЬ</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ПРОФИЛЬ ===== -->
+<section class="view" id="v-profile">
+  <div class="wrap">
+    <section class="card">
+      <div style="min-width:0;margin-bottom:12px">
+        <div class="prof-name" id="profName"></div>
+        <div class="sub" id="profEmail"></div>
+      </div>
+      <div class="balances" style="margin-bottom:12px">
+        <div class="bal"><span>⭐ Баллы</span><b id="profPoints">0.00</b></div>
+        <div class="bal"><span>💳 Карта магазина</span><b id="profCard">0.00</b></div>
+      </div>
+      <div class="qr-box" style="margin-bottom:12px">
+        <img id="profQR" alt="QR профиля" width="170" height="170">
+        <div class="sub">Покажите на кассе, чтобы войти</div>
+      </div>
+      <div class="grid2">
+        <button class="btn ghost" data-act="profTopup">💳 Пополнить</button>
+        <button class="btn ghost" data-act="profWithdraw">⭐ Баллы → карта</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="cat-title">🧾 Мои чеки</div>
+      <div class="list" id="receiptList"></div>
+    </section>
+    <button class="btn primary block" data-act="goShop">🛒 Вернуться к покупкам</button>
+    <button class="btn ghost block" data-act="goStart">Выйти из профиля</button>
+  </div>
+</section>
+
+<!-- ===== МОДАЛКИ ===== -->
+
+<!-- Предложение полного экрана при старте -->
+<div class="backdrop" id="fsModal">
+  <div class="sheet" style="text-align:center">
+    <div style="font-size:2.4rem;margin-bottom:6px">⛶</div>
+    <div class="sheet-title" style="margin-bottom:8px">Полный экран</div>
+    <div class="sub" style="margin-bottom:16px">Так касса выглядит аккуратнее и не сворачивается. Включить?</div>
+    <div class="grid2">
+      <button class="btn ghost block" data-act="close" data-modal="fsModal">Пропустить</button>
+      <button class="btn primary block" data-act="fsOn">Включить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Регистрация -->
+<div class="backdrop" id="registerModal">
+  <div class="sheet">
+    <div class="sheet-head"><span class="sheet-title">👤 Новый профиль</span><button class="x" data-act="close" data-modal="registerModal">✕</button></div>
+    <div class="field"><label class="lbl">Имя</label><input class="kin" id="regName" readonly data-kb="ru" data-title="Имя" placeholder="Ольга"></div>
+    <div class="field"><label class="lbl">Почта</label><input class="kin" id="regEmail" readonly data-kb="en" data-title="Почта"></div>
+    <div class="grid2">
+      <div class="field"><label class="lbl">PIN (6 цифр)</label><input class="kin" id="regPin" readonly data-kb="pin" data-min="6" data-max="6" data-title="PIN-код"></div>
+      <div class="field"><label class="lbl">Повторите PIN</label><input class="kin" id="regPin2" readonly data-kb="pin" data-min="6" data-max="6" data-title="Повторите PIN"></div>
+    </div>
+    <div class="sub" style="margin-bottom:12px">После регистрации придёт письмо. Подтвердите почту и войдите с PIN.</div>
+    <button class="btn primary block" data-act="registerSubmit">Создать профиль</button>
+  </div>
+</div>
+
+<!-- Новый PIN после «Забыли PIN» -->
+<div class="backdrop" id="newPinModal">
+  <div class="sheet">
+    <div class="sheet-head"><span class="sheet-title">🔑 Новый PIN</span></div>
+    <div class="grid2">
+      <div class="field"><label class="lbl">Новый PIN</label><input class="kin" id="newPin" readonly data-kb="pin" data-min="6" data-max="6" data-title="Новый PIN"></div>
+      <div class="field"><label class="lbl">Повторите</label><input class="kin" id="newPin2" readonly data-kb="pin" data-min="6" data-max="6" data-title="Повторите PIN"></div>
+    </div>
+    <button class="btn primary block" data-act="newPinSubmit">Сохранить PIN</button>
+  </div>
+</div>
+
+<!-- Оплата -->
+<div class="backdrop" id="paymentModal">
+  <div class="sheet">
+    <div class="sheet-head"><span class="sheet-title">💳 Оплата</span><button class="x" data-act="close" data-modal="paymentModal">✕</button></div>
+    <div class="sub" id="payUser" style="text-align:center;margin-bottom:10px"></div>
+
+    <div class="age-box hidden" id="ageBox">
+      <div class="age-t">🔞 В корзине есть товары 18+. Проверьте документ.</div>
+      <button class="btn ghost block" id="ageBtn" data-act="verifyAge">🪪 Документ предъявлен</button>
+    </div>
+
+    <div class="tabs" style="margin-bottom:12px">
+      <button class="tab on" data-act="tab" data-tab="card">💳 Карта</button>
+      <button class="tab" id="storeTab" data-act="tab" data-tab="store">🏪 Карта магазина</button>
+    </div>
+
+    <div class="screen"><div class="lbl">ИТОГО К ОПЛАТЕ</div><div class="big" id="termAmount">0.00</div></div>
+
+    <div id="cardPanel" style="margin-top:12px">
+      <button class="tap" data-act="payCard">
+        <div class="icon">💳 📶</div>
+        <div class="t1">ПРИЛОЖИТЕ КАРТУ ИЛИ НАЖМИТЕ</div>
+        <div class="t2">Любой NFC-предмет тоже подходит</div>
+      </button>
+    </div>
+    <div id="storePanel" class="hidden" style="margin-top:12px">
+      <div class="sub" id="storeInfo" style="text-align:center;margin-bottom:10px"></div>
+      <button class="btn primary block" id="storePayBtn" data-act="payStore" disabled>Оплатить с карты магазина</button>
+    </div>
+
+    <div class="nfc" id="nfcStatusPay"></div>
+    <div class="sub" style="text-align:center;margin-top:8px">Списание средств не производится • Тестовый режим</div>
+  </div>
+</div>
+
+<!-- Чек -->
+<div class="backdrop" id="receiptModal">
+  <div class="sheet">
+    <div class="sheet-head"><span class="sheet-title" id="recTitle">✅ Оплата прошла!</span><button class="x" data-act="receiptDone">✕</button></div>
+    <div class="paper">
+      <div class="c"><b id="recStore"></b><br>ФИСКАЛЬНЫЙ ЧЕК (СИМУЛЯЦИЯ)<br><span id="recDate" style="font-size:.78rem"></span></div>
+      <hr><div id="recItems"></div><hr>
+      <div class="r hidden" id="recSavedRow"><span>ВАША ЭКОНОМИЯ:</span><span id="recSaved"></span></div>
+      <div class="r" style="font-weight:bold;font-size:1rem"><span>ИТОГО:</span><span id="recTotal"></span></div>
+      <div class="r" style="font-size:.78rem;margin-top:4px"><span id="recPayLabel"></span><span>ОДОБРЕНО</span></div>
+      <div class="r hidden" id="recPointsRow" style="font-size:.78rem"><span>НАЧИСЛЕНО БАЛЛОВ:</span><span id="recPoints"></span></div>
+      <div class="c hidden" id="recAge" style="font-size:.8rem;font-weight:bold;margin-top:6px">ВОЗРАСТ 18+ ПОДТВЕРЖДЕН</div>
+      <hr><div class="c" style="font-size:.78rem">СПАСИБО ЗА ПОКУПКУ!<br>Чек №<span id="recNumber"></span></div>
+    </div>
+    <div class="stack">
+      <button class="btn ghost block" data-act="downloadReceipt">💾 Сохранить чек (картинкой)</button>
+      <button class="btn primary block" id="recDoneBtn" data-act="receiptDone">Готово</button>
+    </div>
+  </div>
+</div>
+
+<!-- Пополнение / вывод баллов -->
+<div class="backdrop" id="opModal">
+  <div class="sheet">
+    <div class="sheet-head"><span class="sheet-title" id="opTitle"></span><button class="x" data-act="close" data-modal="opModal">✕</button></div>
+    <div class="field">
+      <label class="lbl" id="opLabel"></label>
+      <input class="kin" id="opAmount" readonly data-kb="num" data-dec="1" data-title="Сумма" placeholder="0" style="font-size:1.3rem;font-weight:800;text-align:center">
+    </div>
+    <div class="cust-box"><div class="cust-info" id="opPreview"></div></div>
+    <div class="nfc" id="nfcStatusOp"></div>
+    <button class="btn primary block" id="opBtn" data-act="opConfirm" disabled>Подтвердить</button>
+  </div>
+</div>
+
+<!-- Товар: форма (админ) -->
+<div class="backdrop" id="productModal">
+  <div class="sheet">
+    <div class="sheet-head"><span class="sheet-title" id="productTitle">➕ Товар</span><button class="x" data-act="close" data-modal="productModal">✕</button></div>
+    <div class="field"><label class="lbl">Штрих-код</label><input class="kin" id="pBarcode" readonly data-kb="num" data-title="Штрих-код" placeholder="482000123456"></div>
+    <div class="field"><label class="lbl">Название</label><input class="kin" id="pName" readonly data-kb="ru" data-title="Название" placeholder="Чипсы Lays Сыр"></div>
+    <div class="grid2">
+      <div class="field"><label class="lbl">Цена</label><input class="kin" id="pPrice" readonly data-kb="num" data-dec="1" data-title="Цена" placeholder="55.00"></div>
+      <div class="field"><label class="lbl">Скидка %</label><input class="kin" id="pDiscount" readonly data-kb="num" data-title="Скидка" placeholder="0"></div>
+    </div>
+    <div class="field"><label class="lbl">Категория</label><div class="chips" id="pCatChips"></div></div>
+    <div class="field"><label class="lbl">Продаётся</label>
+      <div class="row"><button class="chip" data-act="pUnit" data-unit="pcs">штуками</button><button class="chip" data-act="pUnit" data-unit="kg">на вес (кг)</button></div>
+    </div>
+    <label class="check-row"><input type="checkbox" id="pAge"><span>🔞 Товар 18+ (нужен документ)</span></label>
+    <button class="btn primary block" data-act="saveProduct">Сохранить</button>
+    <button class="btn danger block hidden" id="pDelete" data-act="deleteProduct" style="margin-top:8px">Убрать из продажи</button>
+  </div>
+</div>
+
+<!-- Категория (админ) -->
+<div class="backdrop" id="categoryModal">
+  <div class="sheet">
+    <div class="sheet-head"><span class="sheet-title" id="catTitle">Категория</span><button class="x" data-act="close" data-modal="categoryModal">✕</button></div>
+    <div class="field"><label class="lbl">Название</label><input class="kin" id="catName" readonly data-kb="ru" data-title="Категория"></div>
+    <button class="btn primary block" data-act="saveCat">Сохранить</button>
+    <button class="btn danger block hidden" id="catDelete" data-act="deleteCat" style="margin-top:8px">Удалить категорию</button>
+  </div>
+</div>
+
+<!-- Неизвестный товар: позовите персонал -->
+<div class="backdrop" id="staffModal">
+  <div class="sheet" style="text-align:center">
+    <div style="font-size:2.4rem;margin-bottom:6px">🙋</div>
+    <div class="sheet-title" style="margin-bottom:8px">Такого товара нет в базе</div>
+    <div class="sub" style="margin-bottom:16px">Позовите персонал. Если вы сотрудник, войдите и добавьте товар.</div>
+    <div class="grid2">
+      <button class="btn ghost block" data-act="staffSkip">Пропустить</button>
+      <button class="btn primary block" data-act="staffLogin">Вход</button>
+    </div>
+  </div>
+</div>
+
+<!-- Подтверждение -->
+<div class="backdrop top" id="confirmModal">
+  <div class="sheet" style="max-width:380px">
+    <div class="sheet-title" id="confirmText" style="margin-bottom:18px;line-height:1.4"></div>
+    <div class="grid2">
+      <button class="btn ghost block" data-act="confirmNo">Отмена</button>
+      <button class="btn danger block" id="confirmOk" data-act="confirmYes">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Сканер для входа/админа: общий блок скан-бокса шаблонов не нужен, он в самих экранах -->
+
+<!-- ===== АДМИНКА (полный экран) ===== -->
+<div class="overlay" id="adminOverlay">
+  <div class="ov-head">
+    <span class="logo"><b>ADM</b> Управление</span>
+    <div class="hdr-right">
+      <button class="icon-btn hidden" id="admLogoutBtn" data-act="admLogout">Выйти</button>
+      <button class="x" data-act="adminClose">✕</button>
+    </div>
+  </div>
+
+  <div class="wrap" id="adminLogin" style="max-width:460px;margin-top:20px">
+    <div class="card">
+      <div class="sheet-title" style="margin-bottom:12px">Вход для персонала</div>
+      <div class="field"><label class="lbl">Почта</label><input class="kin" id="admEmail" readonly data-kb="en" data-title="Почта персонала"></div>
+      <div class="field"><label class="lbl">PIN (6 цифр)</label><input class="kin" id="admPin" readonly data-kb="pin" data-min="6" data-max="6" data-title="PIN"></div>
+      <button class="btn primary block" data-act="admLogin">Войти</button>
+    </div>
+  </div>
+
+  <div class="wrap hidden" id="adminPanel" style="padding-bottom:40px">
+    <div class="tabs" id="admTabs">
+      <button class="tab on" data-act="admTab" data-tab="products">Товары</button>
+      <button class="tab" data-act="admTab" data-tab="cats">Категории</button>
+      <button class="tab" data-act="admTab" data-tab="store">Магазин</button>
+      <button class="tab" data-act="admTab" data-tab="bags">Пакеты</button>
+      <button class="tab" data-act="admTab" data-tab="clients">Клиенты</button>
+      <button class="tab" data-act="admTab" data-tab="screen">Экран</button>
+    </div>
+    <div id="admBody" style="display:flex;flex-direction:column;gap:12px"></div>
+  </div>
+</div>
+
+<!-- ===== КЛАВИАТУРА ===== -->
+<div class="backdrop kbz" id="kb">
+  <div class="kb-sheet">
+    <div class="kb-top"><span id="kbTitle"></span><button class="x" data-act="kbClose">✕</button></div>
+    <div class="kb-prev" id="kbPrev"></div>
+    <div class="kb-keys" id="kbKeys"></div>
+  </div>
+</div>
+
+<script>
+// ================= Supabase =================
+const SUPABASE_URL = 'https://uumticuedbnjxzfwbqyc.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_x0zvUFKGTRPyQTLCELWLDQ_g5c5qdAy';
+const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+// ================= Утилиты =================
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const num = v => Number(v) || 0;
+const r2 = n => Math.round(n * 100) / 100;
+
+let settings = { store_name: 'CASHDESK', currency: '₴', receipt_counter: 1 };
+let products = [];       // активные (для покупок)
+let adminProducts = [];  // все (для админки)
+let categories = [];
+let bags = [];
+let me = null;           // профиль залогиненного пользователя
+let myReceipts = [];
+
+let cart = [];
+let shopCat = 'all';
+let payTotal = 0, ageVerified = false, paying = false;
+let lastReceipt = null, receiptMode = 'sale';
+let opMode = null;
+let pendingBarcode = null;
+let editingBarcode = null, editingCatId = null, pCatSel = null, pUnitSel = 'pcs';
+let adminTab = 'products';
+let fsDismissed = false;
+let kb = null;
+
+let soundOn = localStorage.getItem('cd_sound') !== '0';
+let zoom = +localStorage.getItem('cd_zoom') || 50;
+
+const money = n => `${num(n).toFixed(2)} ${settings.currency}`;
+const unitPrice = p => p.discount > 0 ? r2(p.price * (100 - p.discount) / 100) : p.price;
+const isStaff = () => !!me && (me.role === 'admin' || me.role === 'staff');
+const isAdmin = () => !!me && me.role === 'admin';
+const currentView = () => (document.querySelector('.view.active') || {}).id?.slice(2) || 'start';
+const setRaw = (id, v) => setFieldRaw($(id), v);
+const getRaw = id => $(id).dataset.raw ?? '';
+
+// ================= Звук =================
+let audioCtx = null;
+function beep(freq = 1200, dur = .09, type = 'sine') {
+  if (!soundOn) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    g.gain.setValueAtTime(.18, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch {}
+}
+const successSound = () => { beep(880, .1, 'triangle'); setTimeout(() => beep(1320, .22, 'triangle'), 110); };
+const errorSound = () => beep(300, .18, 'sawtooth');
+
+// ================= Тост, модалки, подтверждение =================
+let toastTimer = null;
+function showToast(msg, action = null) {
+  const t = $('toast');
+  t.innerHTML = `<span>${esc(msg)}</span>${action ? `<button>${esc(action.label)}</button>` : ''}`;
+  if (action) t.querySelector('button').onclick = () => { hideToast(); action.fn(); };
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, action ? 5000 : 2400);
+}
+function hideToast() { $('toast').classList.remove('show'); }
+
+function openModal(id) { $(id).classList.add('open'); }
+function closeModal(id) {
+  if (id === 'paymentModal' || id === 'opModal') nfcStop();
+  $(id).classList.remove('open');
+}
+
+let confirmResolve = null;
+function askConfirm(text, okLabel = 'Удалить') {
+  return new Promise(res => {
+    confirmResolve = res;
+    $('confirmText').textContent = text;
+    $('confirmOk').textContent = okLabel;
+    openModal('confirmModal');
+  });
+}
+function answerConfirm(v) {
+  closeModal('confirmModal');
+  const r = confirmResolve; confirmResolve = null;
+  if (r) r(v);
+}
+
+document.querySelectorAll('.backdrop').forEach(b => {
+  b.addEventListener('click', e => {
+    if (e.target !== b) return;
+    if (b.id === 'confirmModal') answerConfirm(false);
+    else if (b.id === 'kb') kbClose();
+    else if (b.id === 'newPinModal') return; // обязательно задать PIN
+    else closeModal(b.id);
+  });
+});
+
+// ================= Виртуальная клавиатура =================
+// Поля: <input readonly data-kb="num|pin|ru|en" data-min data-max data-dec data-title>
+const ROWS = {
+  num: r => [['1','2','3'],['4','5','6'],['7','8','9'],[r.dec ? ',' : 'C', '0', '⌫']],
+  ru: () => [
+    ['1','2','3','4','5','6','7','8','9','0'],
+    ['й','ц','у','к','е','н','г','ш','щ','з','х'],
+    ['ф','ы','в','а','п','р','о','л','д','ж','э'],
+    ['⇧','я','ч','с','м','и','т','ь','б','ю','⌫'],
+    ['EN','.','-','@','␣','OK']
+  ],
+  en: () => [
+    ['1','2','3','4','5','6','7','8','9','0'],
+    ['q','w','e','r','t','y','u','i','o','p'],
+    ['a','s','d','f','g','h','j','k','l'],
+    ['⇧','z','x','c','v','b','n','m','⌫'],
+    ['RU','.','-','@','_','␣','OK']
+  ]
+};
+
+function kbOpenFor(el) {
+  if (!el || el.disabled) return;
+  const kind = el.dataset.kb;
+  kb = {
+    kind: kind === 'pin' ? 'num' : kind,
+    masked: kind === 'pin',
+    title: el.dataset.title || '',
+    value: el.dataset.raw ?? '',
+    maxLen: +el.dataset.max || 120,
+    minLen: +el.dataset.min || 0,
+    dec: el.dataset.dec === '1',
+    shift: false,
+    onChange: v => setFieldRaw(el, v)
+  };
+  $('kb').classList.add('open');
+  kbRender();
+}
+
+function kbRender() {
+  if (!kb) return;
+  $('kbTitle').textContent = kb.title;
+  const shown = kb.masked ? '•'.repeat(kb.value.length) : kb.value;
+  $('kbPrev').textContent = shown || ' ';
+  const rows = kb.kind === 'num' ? ROWS.num({ dec: kb.dec }) : (kb.kind === 'ru' ? ROWS.ru() : ROWS.en());
+  $('kbKeys').innerHTML = rows.map(r => `<div class="kb-row">${r.map(t => keyHtml(t)).join('')}</div>`).join('');
+}
+
+function keyHtml(t) {
+  const wide = ['⇧', '⌫', 'EN', 'RU', 'OK', '␣'].includes(t);
+  const label = t === '␣' ? 'пробел' : (kb.shift && /^[a-zа-яё]$/i.test(t) ? t.toUpperCase() : t);
+  const cls = ['kb-key', wide ? 'wide' : '', t === 'OK' ? 'ok' : '', (t === '⇧' && kb.shift) ? 'on' : ''].join(' ');
+  const disabled = t === 'OK' && kb.value.length < kb.minLen ? 'disabled' : '';
+  return `<button class="${cls}" data-k="${esc(t)}" ${disabled}>${esc(label)}</button>`;
+}
+
+function kbKey(t) {
+  if (!kb) return;
+  const k = kb;
+  const add = c => {
+    if (k.value.length >= k.maxLen) return;
+    if (c === ',' && k.value.includes(',')) return;
+    k.value += c;
+  };
+  if (t === '⌫') k.value = k.value.slice(0, -1);
+  else if (t === 'C') k.value = '';
+  else if (t === '⇧') { k.shift = !k.shift; kbRender(); return; }
+  else if (t === 'RU') { k.kind = 'ru'; kbRender(); return; }
+  else if (t === 'EN') { k.kind = 'en'; kbRender(); return; }
+  else if (t === 'OK') { if (k.value.length >= k.minLen) kbClose(); return; }
+  else if (t === '␣') add(' ');
+  else { add(k.shift ? t.toUpperCase() : t); k.shift = false; }
+  if (k.onChange) k.onChange(k.value);
+  kbRender();
+}
+
+function kbClose() {
+  kb = null;
+  $('kb').classList.remove('open');
+}
+
+// Сохраняем значение в поле и шлём событие input (для поиска и сумм)
+function setFieldRaw(el, v) {
+  if (!el) return;
+  el.dataset.raw = v;
+  el.value = el.dataset.kb === 'pin' ? '•'.repeat(v.length) : v;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+document.addEventListener('click', e => {
+  const k = e.target.closest('[data-k]');
+  if (k) { kbKey(k.dataset.k); return; }
+  const f = e.target.closest('[data-kb]');
+  if (f && f.closest('#kb') === null) kbOpenFor(f);
+});
+
+// ================= Сканер (встроенный: покупки, вход по QR, админка) =================
+let scanTarget = null, scanMode = 'shop', facing = 'environment';
+let html5QrCode = null, isScanning = false, lastCode = null, lastTime = 0;
+
+function setScanUi(target, on) {
+  const box = $('scanBox-' + target);
+  if (box) box.classList.toggle('hidden', !on);
+  const btn = $('scanBtn-' + target);
+  if (btn) btn.textContent = on ? '⏹ Остановить' : btn.dataset.label;
+}
+
+async function toggleScan(target, mode) {
+  if (isScanning && scanTarget === target) { await stopScan(); return; }
+  await startScan(target, mode);
+}
+
+async function startScan(target, mode) {
+  await stopScan();
+  scanTarget = target; scanMode = mode;
+  setScanUi(target, true);
+  const hint = $('scanHint-' + target);
+  const say = t => { if (hint) hint.textContent = t; };
+  if (!window.isSecureContext) return say('⚠️ Камера работает только по HTTPS');
+  if (typeof Html5Qrcode === 'undefined') return say('⚠️ Не загрузился сканер (нужен интернет)');
+  say(mode === 'qr' ? 'Покажите QR профиля' : 'Наведите камеру на штрих-код');
+  try {
+    html5QrCode = new Html5Qrcode('reader-' + target);
+    await html5QrCode.start(
+      { facingMode: facing },
+      { fps: 10, qrbox: (w, h) => ({ width: Math.floor(Math.min(w, 300) * 0.8), height: Math.floor(Math.min(h, 200) * 0.5) }) },
+      onScan, () => {}
+    );
+    isScanning = true;
+  } catch {
+    html5QrCode = null; isScanning = false;
+    say('⚠️ Нет доступа к камере. Разрешите её в настройках браузера.');
+  }
+}
+
+async function stopScan() {
+  const prev = scanTarget;
+  if (html5QrCode) {
+    try { if (isScanning) await html5QrCode.stop(); } catch {}
+    try { html5QrCode.clear(); } catch {}
+  }
+  html5QrCode = null; isScanning = false; scanTarget = null;
+  if (prev) setScanUi(prev, false);
+}
+
+async function flipCamera() {
+  if (!scanTarget) return;
+  const t = scanTarget, m = scanMode;
+  facing = facing === 'environment' ? 'user' : 'environment';
+  await startScan(t, m);
+}
+
+function onScan(code) {
+  const now = Date.now();
+  if (code === lastCode && now - lastTime < 1800) return;
+  lastCode = code; lastTime = now;
+  if (scanMode === 'qr') return qrLogin(code);
+  if (scanMode === 'admin') return adminScanned(code);
+  processBarcode(code);
+}
+
+function qrLogin(text) {
+  const email = String(text).trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) { errorSound(); return showToast('Это не QR профиля'); }
+  stopScan();
+  setRaw('loginEmail', email);
+  showToast('Введите PIN');
+  kbOpenFor($('loginPin'));
+}
+
+document.addEventListener('visibilitychange', () => { if (document.hidden && isScanning) stopScan(); });
+
+// ================= Каталог из базы =================
+function normProduct(p) {
+  return { ...p, price: num(p.price), discount: num(p.discount), age18: !!p.age18, unit: p.unit || 'pcs' };
+}
+
+async function loadCatalog() {
+  if (!sb) return showToast('Нет связи с базой');
+  const [p, c, b, s] = await Promise.all([
+    sb.from('products').select('*').eq('active', true).order('name'),
+    sb.from('categories').select('*').order('sort_order'),
+    sb.from('bag_types').select('*').eq('active', true).order('price'),
+    sb.from('store_settings').select('*').eq('id', 1).single()
+  ]);
+  if (p.error || c.error || b.error) return showToast('Ошибка загрузки: ' + (p.error || c.error || b.error).message);
+  products = (p.data || []).map(normProduct);
+  categories = c.data || [];
+  bags = (b.data || []).map(x => ({ ...x, price: num(x.price) }));
+  if (s.data) settings = { ...settings, ...s.data };
+  renderAll();
+}
+
+async function loadAdminProducts() {
+  const { data, error } = await sb.from('products').select('*').order('name');
+  if (error) return showToast(error.message);
+  adminProducts = (data || []).map(normProduct);
+}
+
+// ================= Вход / регистрация / PIN =================
+async function refreshAuth(session) {
+  if (!sb) return;
+  if (!session) me = null;
+  else {
+    const { data } = await sb.from('profiles').select('*').eq('id', session.user.id).single();
+    me = data ? { ...data, points: num(data.points), card_balance: num(data.card_balance) } : null;
+  }
+  if (!me && currentView() === 'profile') return goStart();
+  renderAll();
+}
+
+async function doLogin(email, pin) {
+  if (!sb) return 'Нет связи с базой';
+  const { error } = await sb.auth.signInWithPassword({ email, password: pin });
+  if (error) {
+    if (/not confirmed/i.test(error.message)) return 'Сначала подтвердите почту по письму';
+    return 'Неверная почта или PIN';
+  }
+  const { data } = await sb.auth.getSession();
+  await refreshAuth(data.session);
+  return null;
+}
+
+async function loginStart() {
+  const email = getRaw('loginEmail').trim(), pin = getRaw('loginPin');
+  if (!/^\S+@\S+\.\S+$/.test(email)) return showToast('Введите почту');
+  if (pin.length !== 6) return showToast('PIN — 6 цифр');
+  const err = await doLogin(email, pin);
+  if (err) { errorSound(); return showToast(err); }
+  setRaw('loginPin', '');
+  successSound();
+  showView('shop');
+}
+
+function registerOpen() {
+  setRaw('regName', ''); setRaw('regEmail', getRaw('loginEmail'));
+  setRaw('regPin', ''); setRaw('regPin2', '');
+  openModal('registerModal');
+}
+
+async function registerSubmit() {
+  const name = getRaw('regName').trim(), email = getRaw('regEmail').trim();
+  const pin = getRaw('regPin'), pin2 = getRaw('regPin2');
+  if (name.length < 2) return showToast('Введите имя');
+  if (!/^\S+@\S+\.\S+$/.test(email)) return showToast('Введите почту');
+  if (!/^\d{6}$/.test(pin)) return showToast('PIN — ровно 6 цифр');
+  if (pin !== pin2) return showToast('PIN не совпадает');
+  const { data, error } = await sb.auth.signUp({ email, password: pin, options: { data: { full_name: name } } });
+  if (error) { errorSound(); return showToast(error.message); }
+  closeModal('registerModal');
+  if (data.session) { await refreshAuth(data.session); showView('shop'); }
+  else showToast('Письмо отправлено. Подтвердите почту и войдите');
+}
+
+async function forgotPin() {
+  const email = getRaw('loginEmail').trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return showToast('Сначала введите почту');
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  showToast(error ? error.message : 'Письмо для сброса PIN отправлено');
+}
+
+async function newPinSubmit() {
+  const p = getRaw('newPin'), p2 = getRaw('newPin2');
+  if (!/^\d{6}$/.test(p)) return showToast('PIN — ровно 6 цифр');
+  if (p !== p2) return showToast('PIN не совпадает');
+  const { error } = await sb.auth.updateUser({ password: p });
+  if (error) return showToast(error.message);
+  closeModal('newPinModal');
+  showToast('PIN изменён');
+}
+
+async function signOutCustomer() {
+  cart = [];
+  if (sb && me) await sb.auth.signOut();
+  me = null;
+}
+
+// Гость / выход (возвращает на вход и сбрасывает сессию кассы)
+function guest() { cart = []; renderAll(); showView('shop'); }
+
+async function goStart() {
+  stopScan();
+  ['paymentModal', 'receiptModal', 'opModal', 'staffModal'].forEach(closeModal);
+  await signOutCustomer();
+  renderCart();
+  showView('start');
+}
+
+async function goStartAsk() {
+  if (cart.length && !(await askConfirm('Выйти? Корзина будет очищена.', 'Выйти'))) return;
+  goStart();
+}
+
+function goShop() { renderAll(); showView('shop'); }
+
+function showView(name) {
+  stopScan();
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + name));
+  renderAll();
+  window.scrollTo(0, 0);
+}
+
+// ================= Шапка и общий рендер =================
+function renderHeader() {
+  const btn = $('hdrBtn');
+  const view = currentView();
+  if (view === 'start') return btn.classList.add('hidden');
+  btn.classList.remove('hidden');
+  if (view === 'profile') { btn.textContent = '🛒 Покупки'; btn.dataset.act = 'goShop'; }
+  else if (me) { btn.textContent = '👤 ' + (me.full_name || 'Профиль'); btn.dataset.act = 'openProfile'; }
+  else { btn.textContent = '← Выйти'; btn.dataset.act = 'goStartAsk'; }
+}
+
+function renderAll() {
+  renderHeader();
+  renderBags();
+  renderCats();
+  renderSearch();
+  renderCart();
+  if (currentView() === 'profile') renderProfile();
+  if ($('adminOverlay').classList.contains('open')) renderAdmin();
+}
+
+// ================= Покупки =================
+function renderBags() {
+  $('bags').innerHTML = bags.map(b =>
+    `<button class="chip bag" data-act="addBag" data-code="${esc(b.id)}">🛍 ${esc(b.name)} · ${b.price.toFixed(0)} ${esc(settings.currency)}</button>`
+  ).join('');
+}
+
+function renderCats() {
+  const tabs = [{ id: 'all', name: 'Все' }, ...categories];
+  $('catTabs').innerHTML = tabs.map(c =>
+    `<button class="chip ${String(shopCat) === String(c.id) ? 'on' : ''}" data-act="cat" data-id="${esc(c.id)}">${esc(c.name)}</button>`
+  ).join('');
+  const list = shopCat === 'all' ? products : products.filter(p => String(p.category_id) === String(shopCat));
+  $('catProducts').innerHTML = list.slice(0, 80).map(p => `
+    <button class="pcard" data-act="addProduct" data-code="${esc(p.barcode)}">
+      <div class="pname">${esc(p.name)}${p.age18 ? '<span class="age">18+</span>' : ''}</div>
+      <div class="pprice">${money(unitPrice(p))}${p.unit === 'kg' ? ' / кг' : ''}</div>
+    </button>`).join('') || '<div class="empty" style="grid-column:1/-1">В этой категории пока нет товаров</div>';
+}
+
+function renderSearch() {
+  const q = getRaw('searchInput').trim().toLowerCase();
+  const box = $('results');
+  if (!q) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  const found = products.filter(p => p.name.toLowerCase().includes(q) || p.barcode.includes(q)).slice(0, 20);
+  box.classList.remove('hidden');
+  box.innerHTML = found.length
+    ? found.map(p => `<button class="result" data-act="addProduct" data-code="${esc(p.barcode)}">
+        <div style="min-width:0"><div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}${p.age18 ? '<span class="age">18+</span>' : ''}</div><small>${esc(p.barcode)}</small></div>
+        <div class="price">${money(unitPrice(p))}</div></button>`).join('')
+    : '<div class="empty" style="padding:10px">Не найдено. Позовите персонал</div>';
+}
+
+function processBarcode(code) {
+  const p = products.find(x => x.barcode === code);
+  if (p) { beep(1400, .08); addLine(p, 1); showToast(`+ ${p.name}`); return; }
+  errorSound();
+  if (isStaff()) return openAdmin('products', code);
+  pendingBarcode = code;
+  openModal('staffModal');
+}
+
+function addLine(p, qty = 1) {
+  const ex = cart.find(i => i.barcode === p.barcode);
+  if (ex) ex.qty = r2(ex.qty + qty);
+  else cart.push({ barcode: p.barcode, name: p.name, price: p.price, discount: p.discount || 0, age18: !!p.age18, unit: p.unit || 'pcs', qty });
+  renderCart();
+}
+
+function addBag(id) {
+  const b = bags.find(x => x.id === id);
+  if (!b) return;
+  beep(1400, .08);
+  addLine({ barcode: b.id, name: b.name, price: b.price, discount: 0, age18: false, unit: 'pcs' }, 1);
+  showToast(`+ ${b.name}`);
+}
+
+function setQty(code, raw) {
+  const v = parseFloat(String(raw).replace(',', '.')) || 0;
+  const i = cart.findIndex(x => x.barcode === code);
+  if (i === -1) return;
+  if (v <= 0) cart.splice(i, 1);
+  else cart[i].qty = r2(v);
+  renderCart();
+}
+
+function changeQty(code, delta) {
+  const i = cart.findIndex(x => x.barcode === code);
+  if (i === -1) return;
+  const q = r2(cart[i].qty + delta);
+  if (q <= 0) cart.splice(i, 1); else cart[i].qty = q;
+  beep(1000, .05);
+  renderCart();
+}
+
+function openQtyPad(code) {
+  const i = cart.find(x => x.barcode === code);
+  if (!i) return;
+  kb = {
+    kind: 'num', masked: false, title: 'Количество: ' + i.name,
+    value: String(i.qty).replace('.', ','), maxLen: 8, minLen: 0, dec: i.unit === 'kg', shift: false,
+    onChange: v => setQty(code, v)
+  };
+  $('kb').classList.add('open');
+  kbRender();
+}
+
+async function clearCart() {
+  if (!cart.length) return;
+  if (!(await askConfirm('Очистить корзину?', 'Очистить'))) return;
+  cart = [];
+  renderCart();
+}
+
+function renderCart() {
+  const list = $('cartList');
+  let count = 0, total = 0, saved = 0;
+  list.innerHTML = cart.map(item => {
+    const u = unitPrice(item);
+    const lt = r2(u * item.qty), lo = r2(item.price * item.qty);
+    count += item.qty; total += lt; saved += lo - lt;
+    const unitLbl = item.unit === 'kg' ? 'кг' : 'шт';
+    return `
+      <div class="line">
+        <div style="min-width:0">
+          <div class="line-name">${esc(item.name)}</div>
+          <div class="line-meta">
+            <span>${money(u)}/${unitLbl}</span>
+            ${item.discount > 0 ? `<span class="badge">-${item.discount}%</span>` : ''}
+            ${item.age18 ? '<span class="age">18+</span>' : ''}
+          </div>
+        </div>
+        <div class="line-right">
+          <div class="line-sum">${item.discount > 0 ? `<span class="old">${lo.toFixed(2)}</span>` : ''}${lt.toFixed(2)}</div>
+          <div class="qty">
+            <button data-act="dec" data-code="${esc(item.barcode)}">−</button>
+            <button class="qv" data-act="qtyKb" data-code="${esc(item.barcode)}">${item.qty} ${unitLbl}</button>
+            <button data-act="inc" data-code="${esc(item.barcode)}">+</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+  $('cartEmpty').classList.toggle('hidden', cart.length > 0);
+  $('itemsCount').textContent = r2(count);
+  $('sum').textContent = money(r2(total));
+  const sv = $('saved');
+  sv.classList.toggle('hidden', r2(saved) <= 0);
+  sv.textContent = `Выгода: ${money(r2(saved))}`;
+  $('payBtn').disabled = cart.length === 0;
+}
+
+// ================= Оплата =================
+let nfcCtrl = null;
+const NFC_OK = 'NDEFReader' in window;
+
+async function nfcStart(statusEl, onTap) {
+  nfcStop();
+  if (!NFC_OK) { statusEl.textContent = 'NFC недоступен: нужен Chrome на Android'; return; }
+  nfcCtrl = new AbortController();
+  try {
+    const reader = new NDEFReader();
+    await reader.scan({ signal: nfcCtrl.signal });
+    statusEl.textContent = 'NFC включён: приложите карту';
+    reader.onreading = () => onTap();
+    // Карта без NDEF тоже считается касанием
+    reader.onreadingerror = () => onTap();
+  } catch {
+    statusEl.textContent = 'NFC не запустился: разрешите доступ или включите NFC';
+  }
+}
+
+function nfcStop() {
+  if (nfcCtrl) { try { nfcCtrl.abort(); } catch {} nfcCtrl = null; }
+}
+
+function openPayment() {
+  if (!cart.length) return;
+  payTotal = r2(cart.reduce((s, i) => s + unitPrice(i) * i.qty, 0));
+  $('termAmount').textContent = money(payTotal);
+  ageVerified = false;
+  $('ageBox').classList.toggle('hidden', !cart.some(i => i.age18));
+  updateAgeBtn();
+  $('storeTab').disabled = !me;
+  $('payUser').textContent = me
+    ? `Профиль: ${me.full_name || me.email} · баллы начислятся`
+    : 'Оплата как гость · баллы не начисляются';
+  setPayTab('card');
+  openModal('paymentModal');
+  nfcStart($('nfcStatusPay'), onPayTap);
+}
+
+function onPayTap() {
+  if (!$('paymentModal').classList.contains('open') || paying) return;
+  // Если залогинен и на карте хватает, списываем с карты магазина, иначе обычная карта
+  const useStore = me && me.card_balance + 0.001 >= payTotal;
+  doPay(useStore ? 'store' : 'card');
+}
+
+function setPayTab(tab) {
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('cardPanel').classList.toggle('hidden', tab !== 'card');
+  $('storePanel').classList.toggle('hidden', tab !== 'store');
+  updateStoreInfo();
+}
+
+function updateStoreInfo() {
+  const info = $('storeInfo');
+  let ok = false;
+  if (!me) info.textContent = 'Войдите в профиль, чтобы оплатить картой магазина';
+  else if (me.card_balance + 0.001 < payTotal) info.textContent = `На карте: ${money(me.card_balance)} — не хватает ${money(r2(payTotal - me.card_balance))}`;
+  else { info.textContent = `На карте: ${money(me.card_balance)} — хватает`; ok = true; }
+  $('storePayBtn').disabled = !ok || blockedByAge();
+}
+
+const blockedByAge = () => cart.some(i => i.age18) && !ageVerified;
+
+function updateAgeBtn() {
+  const b = $('ageBtn');
+  b.textContent = ageVerified ? '✅ Документ предъявлен (отменить)' : '🪪 Документ предъявлен';
+  b.classList.toggle('primary', ageVerified);
+  b.classList.toggle('ghost', !ageVerified);
+}
+
+function verifyAge() {
+  ageVerified = !ageVerified;
+  updateAgeBtn();
+  updateStoreInfo();
+}
+
+const ERR_TEXT = {
+  'not enough card balance': 'Недостаточно средств на карте магазина',
+  'age verification required': 'Подтвердите возраст (18+)',
+  'store payment requires profile': 'Войдите в профиль, чтобы платить картой магазина',
+  'empty cart': 'Корзина пуста',
+  'bad qty': 'Неверное количество'
+};
+
+async function doPay(method) {
+  if (paying) return;
+  if (blockedByAge()) return showToast('Сначала подтвердите возраст (18+)');
+  if (method === 'store' && !me) return showToast('Войдите в профиль');
+  paying = true;
+  const items = cart.map(i => ({ code: i.barcode, qty: i.qty }));
+  const { data, error } = await sb.rpc('create_sale', { p_items: items, p_method: method, p_age_verified: ageVerified });
+  paying = false;
+  if (error) {
+    errorSound();
+    const msg = Object.keys(ERR_TEXT).find(k => error.message.includes(k));
+    if (error.message.includes('unknown product')) { await loadCatalog(); return showToast('Товар уже не продаётся — позовите персонал'); }
+    return showToast(msg ? ERR_TEXT[msg] : error.message);
+  }
+  successSound();
+  nfcStop();
+  const rec = {
+    number: data.number, date: data.created_at || new Date().toISOString(), storeName: settings.store_name,
+    items: cart.map(i => ({ name: i.name, qty: i.qty, discount: i.discount, unit: unitPrice(i), unitLbl: i.unit === 'kg' ? 'кг' : 'шт' })),
+    total: num(data.total), saved: num(data.saved), earned: num(data.earned),
+    method: data.method, age18: !!data.age18
+  };
+  lastReceipt = rec; receiptMode = 'sale';
+  if (me) { const { data: s } = await sb.auth.getSession(); await refreshAuth(s.session); }
+  closeModal('paymentModal');
+  renderReceipt(rec);
+  $('recTitle').textContent = '✅ Оплата прошла!';
+  $('recDoneBtn').textContent = 'Готово';
+  openModal('receiptModal');
+}
+
+// ================= Чек =================
+function renderReceipt(r) {
+  $('recStore').textContent = (r.storeName || settings.store_name).toUpperCase();
+  const d = new Date(r.date);
+  $('recDate').textContent = d.toLocaleDateString('ru-RU') + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  $('recNumber').textContent = String(r.number).padStart(4, '0');
+  $('recItems').innerHTML = r.items.map(i => `
+    <div class="r"><span>${esc(i.name)}</span><span>${r2(i.unit * i.qty).toFixed(2)}</span></div>
+    <div class="sub">${i.qty} ${i.unitLbl || 'шт'} x ${num(i.unit).toFixed(2)} ${esc(settings.currency)}${i.discount > 0 ? ` (-${i.discount}%)` : ''}</div>`).join('');
+  $('recTotal').textContent = money(r.total);
+  $('recSavedRow').classList.toggle('hidden', !(r.saved > 0));
+  $('recSaved').textContent = money(r.saved);
+  $('recPayLabel').textContent = r.method === 'store' ? 'КАРТОЙ МАГАЗИНА' : 'КАРТОЙ';
+  $('recPointsRow').classList.toggle('hidden', !r.earned);
+  $('recPoints').textContent = r.earned ? r.earned.toFixed(2) + ' б.' : '';
+  $('recAge').classList.toggle('hidden', !r.age18);
+}
+
+function openReceiptView(idx) {
+  const r = myReceipts[idx];
+  if (!r) return;
+  lastReceipt = r; receiptMode = 'view';
+  renderReceipt(r);
+  $('recTitle').textContent = '🧾 Чек из истории';
+  $('recDoneBtn').textContent = 'Закрыть';
+  openModal('receiptModal');
+}
+
+function receiptDone() {
+  closeModal('receiptModal');
+  if (receiptMode === 'sale') goStart();
+}
+
+function wrapText(s, max) {
+  const out = []; let t = String(s);
+  while (t.length > max) { out.push(t.slice(0, max)); t = t.slice(max); }
+  out.push(t);
+  return out;
+}
+
+function downloadReceipt() {
+  const r = lastReceipt;
+  if (!r) return;
+  const W = 420, pad = 20, mono = '"Courier New", Courier, monospace';
+  const rows = r.items.map(i => ({
+    names: wrapText(i.name, 24),
+    sub: `${i.qty} ${i.unitLbl || 'шт'} x ${num(i.unit).toFixed(2)} ${settings.currency}${i.discount > 0 ? ` (-${i.discount}%)` : ''}`,
+    sum: r2(i.unit * i.qty).toFixed(2)
+  }));
+  const rowsH = rows.reduce((s, row) => s + row.names.length * 18 + 32, 0);
+  const H = 220 + rowsH + (r.saved > 0 ? 22 : 0) + (r.earned ? 22 : 0) + (r.age18 ? 24 : 0) + 90;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fffbeb'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#1e293b';
+  const dashed = y => { x.save(); x.setLineDash([5, 5]); x.strokeStyle = '#94a3b8'; x.beginPath(); x.moveTo(pad, y); x.lineTo(W - pad, y); x.stroke(); x.restore(); };
+  const d = new Date(r.date);
+  x.textAlign = 'center';
+  x.font = `bold 18px ${mono}`; x.fillText((r.storeName || settings.store_name).toUpperCase().slice(0, 30), W / 2, 36);
+  x.font = `13px ${mono}`;
+  x.fillText('ФИСКАЛЬНЫЙ ЧЕК (СИМУЛЯЦИЯ)', W / 2, 58);
+  x.fillText(d.toLocaleDateString('ru-RU') + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }), W / 2, 78);
+  let y = 96; dashed(y); y += 24;
+  rows.forEach(row => {
+    x.font = `bold 14px ${mono}`;
+    row.names.forEach((n, idx) => {
+      x.textAlign = 'left'; x.fillText(n, pad, y);
+      if (idx === 0) { x.textAlign = 'right'; x.fillText(row.sum, W - pad, y); }
+      y += 18;
+    });
+    x.font = `12px ${mono}`; x.fillStyle = '#64748b'; x.textAlign = 'left';
+    x.fillText(row.sub, pad, y); x.fillStyle = '#1e293b';
+    y += 32;
+  });
+  dashed(y); y += 24;
+  x.font = `bold 18px ${mono}`;
+  x.textAlign = 'left'; x.fillText('ИТОГО:', pad, y);
+  x.textAlign = 'right'; x.fillText(money(r.total), W - pad, y);
+  y += 26;
+  x.font = `13px ${mono}`;
+  if (r.saved > 0) { x.textAlign = 'left'; x.fillText('ВАША ЭКОНОМИЯ:', pad, y); x.textAlign = 'right'; x.fillText(money(r.saved), W - pad, y); y += 22; }
+  if (r.earned) { x.textAlign = 'left'; x.fillText('НАЧИСЛЕНО БАЛЛОВ:', pad, y); x.textAlign = 'right'; x.fillText(r.earned.toFixed(2), W - pad, y); y += 22; }
+  if (r.age18) { x.textAlign = 'center'; x.font = `bold 13px ${mono}`; x.fillText('ВОЗРАСТ 18+ ПОДТВЕРЖДЕН', W / 2, y); y += 24; }
+  const num3 = String(r.number).padStart(4, '0');
+  x.font = `13px ${mono}`; x.textAlign = 'center';
+  x.fillText(r.method === 'store' ? 'ОПЛАТА КАРТОЙ МАГАЗИНА • ОДОБРЕНО' : 'ОПЛАТА КАРТОЙ • ОДОБРЕНО', W / 2, y); y += 22;
+  x.fillText(`Чек №${num3}`, W / 2, y); y += 22;
+  x.fillText('СПАСИБО ЗА ПОКУПКУ!', W / 2, y);
+  const a = document.createElement('a');
+  a.download = `check_${num3}.png`;
+  a.href = c.toDataURL('image/png');
+  document.body.appendChild(a); a.click(); a.remove();
+  showToast('Чек сохранён');
+}
+
+// ================= Профиль =================
+function openProfile() {
+  if (!me) return goStart();
+  showView('profile');
+}
+
+async function loadMyReceipts() {
+  const { data, error } = await sb.from('receipts')
+    .select('id,number,total,saved,earned_points,method,age18,created_at,receipt_items(name,qty,unit_price,discount)')
+    .order('created_at', { ascending: false }).limit(50);
+  if (error) return showToast(error.message);
+  myReceipts = (data || []).map(r => ({
+    number: r.number, total: num(r.total), saved: num(r.saved), earned: num(r.earned_points),
+    method: r.method, age18: r.age18, date: r.created_at,
+    items: (r.receipt_items || []).map(i => ({ name: i.name, qty: num(i.qty), unit: num(i.unit_price), discount: i.discount || 0, unitLbl: 'шт' }))
+  }));
+}
+
+async function renderProfile() {
+  if (!me) return;
+  $('profName').textContent = me.full_name || 'Без имени';
+  $('profEmail').textContent = me.email;
+  $('profPoints').textContent = me.points.toFixed(2);
+  $('profCard').textContent = money(me.card_balance);
+  $('profQR').src = 'https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=' + encodeURIComponent(me.email);
+  await loadMyReceipts();
+  const list = $('receiptList');
+  list.innerHTML = myReceipts.length
+    ? myReceipts.map((r, i) => {
+        const d = new Date(r.date);
+        const qty = r.items.reduce((s, it) => s + it.qty, 0);
+        return `<button class="result" data-act="viewReceipt" data-idx="${i}">
+          <div style="min-width:0"><div style="font-weight:700">Чек №${String(r.number).padStart(4, '0')}</div>
+          <small>${d.toLocaleDateString('ru-RU')} ${d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })} • ${r2(qty)} шт.</small></div>
+          <div class="price">${money(r.total)}</div></button>`;
+      }).join('')
+    : '<div class="empty" style="padding:14px">Чеков пока нет</div>';
+}
+
+function openOp(mode) {
+  if (!me) return;
+  opMode = mode;
+  $('opTitle').textContent = mode === 'topup' ? '💳 Пополнить карту' : '⭐ Баллы → карта';
+  $('opLabel').textContent = mode === 'topup' ? 'Сумма пополнения' : 'Сколько баллов вывести';
+  setRaw('opAmount', '');
+  updateOpPreview();
+  openModal('opModal');
+  if (mode === 'topup') nfcStart($('nfcStatusOp'), () => { if (getRaw('opAmount')) opConfirm(); });
+  else $('nfcStatusOp').textContent = '';
+}
+
+function updateOpPreview() {
+  if (!me) return;
+  const v = parseFloat(getRaw('opAmount').replace(',', '.')) || 0;
+  const btn = $('opBtn');
+  if (opMode === 'topup') {
+    $('opPreview').textContent = `Карта сейчас: ${money(me.card_balance)} → станет ${money(r2(me.card_balance + v))}`;
+    btn.textContent = 'Пополнить';
+    btn.disabled = v <= 0;
+  } else {
+    const got = r2(v * 0.8), fee = r2(v - got);
+    $('opPreview').textContent = v > 0
+      ? `${v.toFixed(2)} б. → ${money(got)} на карту (комиссия 20%: ${money(fee)}). Доступно: ${me.points.toFixed(2)} б.`
+      : `Доступно баллов: ${me.points.toFixed(2)}. Курс: 1000 б. → 800 ${settings.currency}`;
+    btn.textContent = 'Вывести на карту';
+    btn.disabled = v <= 0 || v > me.points + 0.001;
+  }
+}
+
+async function opConfirm() {
+  const v = parseFloat(getRaw('opAmount').replace(',', '.')) || 0;
+  if (v <= 0) return;
+  const rpc = opMode === 'topup'
+    ? sb.rpc('topup_card', { p_amount: v })
+    : sb.rpc('withdraw_points', { p_points: v });
+  const { error } = await rpc;
+  if (error) { errorSound(); return showToast(error.message.includes('not enough') ? 'Недостаточно баллов' : error.message); }
+  successSound();
+  showToast(opMode === 'topup' ? `Карта пополнена на ${money(v)}` : `Выведено ${v.toFixed(2)} б.`);
+  closeModal('opModal');
+  const { data } = await sb.auth.getSession();
+  await refreshAuth(data.session);
+}
+
+// ================= Админка =================
+function openAdmin(tab = 'products', barcode = null) {
+  adminTab = tab;
+  if (barcode) pendingBarcode = barcode;
+  stopScan();
+  $('adminOverlay').classList.add('open');
+  renderAdmin();
+}
+
+function adminClose() {
+  stopScan();
+  $('adminOverlay').classList.remove('open');
+}
+
+async function renderAdmin() {
+  const logged = isStaff();
+  $('adminLogin').classList.toggle('hidden', logged);
+  $('adminPanel').classList.toggle('hidden', !logged);
+  $('admLogoutBtn').classList.toggle('hidden', !logged);
+  if (!logged) {
+    if (pendingBarcode) showToast('Войдите, чтобы добавить товар ' + pendingBarcode);
+    return;
+  }
+  document.querySelectorAll('#admTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === adminTab));
+  if (adminTab === 'products' || adminProducts.length === 0) await loadAdminProducts();
+  if (adminTab === 'products') return renderAdminProducts();
+  if (adminTab === 'cats') return renderAdminCats();
+  if (adminTab === 'store') return renderAdminStore();
+  if (adminTab === 'bags') return renderAdminBags();
+  if (adminTab === 'clients') return renderAdminClients();
+  if (adminTab === 'screen') return renderAdminScreen();
+}
+
+async function admLogin() {
+  const email = getRaw('admEmail').trim(), pin = getRaw('admPin');
+  if (!/^\S+@\S+\.\S+$/.test(email)) return showToast('Введите почту');
+  if (pin.length < 6) return showToast('PIN — 6 цифр');
+  const err = await doLogin(email, pin);
+  if (err) { errorSound(); return showToast(err); }
+  if (!isStaff()) {
+    await sb.auth.signOut(); me = null;
+    errorSound();
+    return showToast('Нет прав персонала');
+  }
+  setRaw('admPin', '');
+  successSound();
+  if (pendingBarcode) {
+    const code = pendingBarcode; pendingBarcode = null;
+    adminTab = 'products';
+    renderAdmin();
+    return openProductForm(null, code);
+  }
+  renderAdmin();
+}
+
+async function admLogout() {
+  stopScan();
+  if (sb) await sb.auth.signOut();
+  me = null;
+  renderAdmin();
+  renderAll();
+}
+
+function adminScanned(code) {
+  stopScan();
+  const p = adminProducts.find(x => x.barcode === code);
+  if (p) openProductForm(p);
+  else openProductForm(null, code);
+}
+
+// --- Товары ---
+function renderAdminProducts() {
+  $('admBody').innerHTML = `
+    <div class="card">
+      <div class="field" style="margin-bottom:10px"><input class="kin" id="admSearch" readonly data-kb="ru" data-title="Поиск" placeholder="🔍 Название или код"></div>
+      <div class="row">
+        <button class="btn primary" data-act="newProduct" style="flex:1">+ Добавить</button>
+        <button class="btn ghost" id="scanBtn-admin" data-label="📷 Сканировать" data-act="scanAdmin" style="flex:1">📷 Сканировать</button>
+      </div>
+      <div class="scan-wrap hidden" id="scanBox-admin">
+        <div class="scan-box"><div id="reader-admin"></div><div class="scanline"></div><button class="flip-btn" data-act="camFlip">🔄 Камера</button></div>
+        <div class="sub" id="scanHint-admin" style="text-align:center;margin-top:6px">Сканируйте штрих-код товара</div>
+      </div>
+    </div>
+    <div class="list" id="admList"></div>`;
+  if (scanTarget === 'admin') setScanUi('admin', true);
+  renderAdminList();
+}
+
+function renderAdminList() {
+  const box = $('admList');
+  if (!box) return;
+  const q = getRaw('admSearch').trim().toLowerCase();
+  const list = adminProducts.filter(p => !q || p.name.toLowerCase().includes(q) || p.barcode.includes(q));
+  box.innerHTML = list.length ? list.map(p => `
+    <div class="item" style="${p.active ? '' : 'opacity:.5'}">
+      <div class="item-info">
+        <div class="item-name">${esc(p.name)}${p.age18 ? '<span class="age">18+</span>' : ''}${p.active ? '' : ' (скрыт)'}</div>
+        <div class="item-sub">${esc(p.barcode)} • ${money(p.price)}${p.discount ? ` • -${p.discount}%` : ''} • ${p.unit === 'kg' ? 'кг' : 'шт'}</div>
+      </div>
+      <button class="mini" data-act="editProduct" data-code="${esc(p.barcode)}">✏️</button>
+    </div>`).join('') : '<div class="empty">Ничего не найдено</div>';
+}
+
+function openProductForm(p = null, barcode = '') {
+  editingBarcode = p ? p.barcode : null;
+  $('productTitle').textContent = p ? '✏️ Товар' : '➕ Новый товар';
+  setRaw('pBarcode', p ? p.barcode : barcode);
+  $('pBarcode').disabled = !!p;
+  setRaw('pName', p ? p.name : '');
+  setRaw('pPrice', p ? String(p.price).replace('.', ',') : '');
+  setRaw('pDiscount', p ? String(p.discount || 0) : '0');
+  $('pAge').checked = !!(p && p.age18);
+  pCatSel = p ? p.category_id : null;
+  pUnitSel = p ? p.unit : 'pcs';
+  renderProductChips();
+  $('pDelete').classList.toggle('hidden', !p);
+  openModal('productModal');
+}
+
+function renderProductChips() {
+  $('pCatChips').innerHTML = categories.map(c =>
+    `<button class="chip ${String(pCatSel) === String(c.id) ? 'on' : ''}" data-act="pCat" data-id="${esc(c.id)}">${esc(c.name)}</button>`
+  ).join('') || '<span class="sub">Сначала добавьте категории</span>';
+  document.querySelectorAll('[data-act="pUnit"]').forEach(b => b.classList.toggle('on', b.dataset.unit === pUnitSel));
+}
+
+async function saveProduct() {
+  const barcode = (editingBarcode || getRaw('pBarcode')).trim();
+  const name = getRaw('pName').trim();
+  const price = Number(getRaw('pPrice').replace(',', '.'));
+  const discount = Math.min(99, Math.max(0, parseInt(getRaw('pDiscount')) || 0));
+  if (!barcode) return showToast('Введите штрих-код');
+  if (name.length < 2) return showToast('Введите название');
+  if (!(price >= 0)) return showToast('Введите цену');
+  if (!editingBarcode && adminProducts.some(x => x.barcode === barcode)) return showToast('Такой код уже есть');
+  const row = { barcode, name, price, discount, age18: $('pAge').checked, unit: pUnitSel, category_id: pCatSel || null, active: true };
+  const { error } = await sb.from('products').upsert(row);
+  if (error) { errorSound(); return showToast(error.message); }
+  successSound();
+  closeModal('productModal');
+  await loadAdminProducts();
+  await loadCatalog();
+  renderAdminList();
+  showToast('Товар сохранён');
+}
+
+async function deleteProduct() {
+  if (!editingBarcode) return;
+  if (!(await askConfirm('Убрать товар из продажи? История чеков сохранится.', 'Убрать'))) return;
+  const { error } = await sb.from('products').update({ active: false }).eq('barcode', editingBarcode);
+  if (error) return showToast(error.message);
+  closeModal('productModal');
+  await loadAdminProducts();
+  await loadCatalog();
+  renderAdminList();
+  showToast('Товар скрыт');
+}
+
+// --- Категории ---
+function renderAdminCats() {
+  $('admBody').innerHTML = `
+    <div class="card">
+      <div class="cat-title">Категории</div>
+      <button class="btn primary block" data-act="newCat">+ Категория</button>
+    </div>
+    <div class="list">${categories.map(c => `
+      <div class="item"><div class="item-info"><div class="item-name">${esc(c.name)}</div></div>
+      <button class="mini" data-act="editCat" data-id="${esc(c.id)}">✏️</button></div>`).join('') || '<div class="empty">Категорий нет</div>'}</div>`;
+}
+
+function openCatForm(c = null) {
+  editingCatId = c ? c.id : null;
+  $('catTitle').textContent = c ? 'Категория' : 'Новая категория';
+  setRaw('catName', c ? c.name : '');
+  $('catDelete').classList.toggle('hidden', !c);
+  openModal('categoryModal');
+}
+
+async function saveCat() {
+  const name = getRaw('catName').trim();
+  if (name.length < 2) return showToast('Введите название');
+  const res = editingCatId
+    ? await sb.from('categories').update({ name }).eq('id', editingCatId)
+    : await sb.from('categories').insert({ name, sort_order: categories.length + 1 });
+  if (res.error) return showToast(res.error.message);
+  closeModal('categoryModal');
+  await loadCatalog();
+  renderAdminCats();
+}
+
+async function deleteCat() {
+  if (!editingCatId) return;
+  if (!(await askConfirm('Удалить категорию? Товары останутся без категории.', 'Удалить'))) return;
+  const { error } = await sb.from('categories').delete().eq('id', editingCatId);
+  if (error) return showToast(error.message);
+  closeModal('categoryModal');
+  await loadCatalog();
+  renderAdminCats();
+}
+
+// --- Магазин ---
+function renderAdminStore() {
+  $('admBody').innerHTML = `
+    <div class="card">
+      <div class="field"><label class="lbl">Название на чеке</label><input class="kin" id="stName" readonly data-kb="ru" data-title="Название магазина" value="${esc(settings.store_name)}" data-raw="${esc(settings.store_name)}"></div>
+      <div class="field"><label class="lbl">Валюта</label><input class="kin" id="stCur" readonly data-kb="en" data-title="Валюта" data-max="4" value="${esc(settings.currency)}" data-raw="${esc(settings.currency)}"></div>
+      <button class="btn primary block" data-act="saveStore">Сохранить</button>
+    </div>`;
+}
+
+async function saveStore() {
+  const store_name = getRaw('stName').trim() || 'CASHDESK';
+  const currency = getRaw('stCur').trim() || '₴';
+  const { error } = await sb.from('store_settings').update({ store_name, currency }).eq('id', 1);
+  if (error) return showToast(error.message);
+  settings.store_name = store_name; settings.currency = currency;
+  renderAll();
+  showToast('Сохранено');
+}
+
+// --- Пакеты ---
+async function renderAdminBags() {
+  const { data } = await sb.from('bag_types').select('*').order('price');
+  const list = (data || []).map(b => ({ ...b, price: num(b.price) }));
+  $('admBody').innerHTML = `<div class="card"><div class="cat-title">Пакеты</div>
+    ${list.map(b => `
+      <div class="bag-row">
+        <input class="kin" id="bn-${esc(b.id)}" readonly data-kb="ru" data-title="Название пакета" value="${esc(b.name)}" data-raw="${esc(b.name)}">
+        <input class="kin" id="bp-${esc(b.id)}" readonly data-kb="num" data-dec="1" data-title="Цена" value="${String(b.price).replace('.', ',')}" data-raw="${String(b.price).replace('.', ',')}">
+      </div>
+      <button class="btn ghost block" style="margin-bottom:12px" data-act="saveBag" data-id="${esc(b.id)}">Сохранить «${esc(b.name)}»</button>`).join('')}
+    </div>`;
+}
+
+async function saveBag(id) {
+  const name = getRaw('bn-' + id).trim();
+  const price = Number(getRaw('bp-' + id).replace(',', '.'));
+  if (!name || !(price >= 0)) return showToast('Проверьте название и цену');
+  const { error } = await sb.from('bag_types').update({ name, price }).eq('id', id);
+  if (error) return showToast(error.message);
+  await loadCatalog();
+  renderAdminBags();
+  showToast('Пакет сохранён');
+}
+
+// --- Клиенты ---
+async function renderAdminClients() {
+  const { data, error } = await sb.from('profiles').select('full_name,email,role,points,card_balance,created_at').order('created_at', { ascending: false }).limit(200);
+  if (error) return showToast(error.message);
+  $('admBody').innerHTML = `<div class="card"><div class="cat-title">Клиенты (${data.length})</div></div>
+    <div class="list">${data.map(p => `
+      <div class="item"><div class="item-info">
+        <div class="item-name">${esc(p.full_name || p.email)}${p.role !== 'customer' ? ` <span class="badge">${esc(p.role)}</span>` : ''}</div>
+        <div class="item-sub">${esc(p.email)} • баллов ${num(p.points).toFixed(2)} • карта ${money(num(p.card_balance))}</div>
+      </div></div>`).join('') || '<div class="empty">Клиентов пока нет</div>'}</div>`;
+}
+
+// --- Экран ---
+function renderAdminScreen() {
+  $('admBody').innerHTML = `
+    <div class="card">
+      <div class="zoom-row">
+        <div><div style="font-weight:700">🔍 Размер интерфейса</div><div class="sub">На этом устройстве. По умолчанию 50%</div></div>
+        <div class="zoom-ctl"><button class="mini" data-act="zoomDown">A−</button><span id="zoomVal">${zoom}%</span><button class="mini" data-act="zoomUp">A+</button></div>
+      </div>
+      <div class="grid2">
+        <button class="btn ghost" id="fsBtn" data-act="fsToggle">⛶ Полный экран</button>
+        <button class="btn ghost" id="soundBtn" data-act="soundToggle">${soundOn ? '🔊 Звук' : '🔇 Без звука'}</button>
+      </div>
+    </div>`;
+  updateFsBtn();
+}
+
+function applyZoom() {
+  zoom = Math.min(100, Math.max(40, zoom));
+  document.documentElement.style.zoom = zoom / 100;
+  localStorage.setItem('cd_zoom', zoom);
+  const z = $('zoomVal'); if (z) z.textContent = zoom + '%';
+}
+function changeZoom(d) { zoom += d; applyZoom(); }
+
+// ================= Полный экран =================
+const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function renderFsBanner() {
+  $('fsBanner').classList.toggle('hidden', fsOn() || fsDismissed);
+  updateFsBtn();
+}
+function updateFsBtn() {
+  const b = $('fsBtn');
+  if (b) b.textContent = fsOn() ? '⛶ Выйти из полного' : '⛶ Полный экран';
+}
+async function fsToggle() {
+  try {
+    if (!fsOn()) await (document.documentElement.requestFullscreen?.() || document.documentElement.webkitRequestFullscreen?.());
+    else await (document.exitFullscreen?.() || document.webkitExitFullscreen?.());
+  } catch { showToast('Браузер не дал полный экран'); }
+  renderFsBanner();
+}
+document.addEventListener('fullscreenchange', renderFsBanner);
+document.addEventListener('webkitfullscreenchange', renderFsBanner);
+
+// ================= Диспетчер действий =================
+const ACTIONS = {
+  fsOn: () => { closeModal('fsModal'); fsToggle(); },
+  fsDismiss: () => { fsDismissed = true; renderFsBanner(); },
+  fsToggle: () => fsToggle(),
+  loginStart: () => loginStart(),
+  registerOpen: () => registerOpen(),
+  registerSubmit: () => registerSubmit(),
+  forgot: () => forgotPin(),
+  newPinSubmit: () => newPinSubmit(),
+  scanQR: () => toggleScan('start', 'qr'),
+  scanShop: () => toggleScan('shop', 'shop'),
+  scanAdmin: () => toggleScan('admin', 'admin'),
+  camFlip: () => flipCamera(),
+  guest: () => guest(),
+  goStart: () => goStart(),
+  goStartAsk: () => goStartAsk(),
+  goShop: () => goShop(),
+  openProfile: () => openProfile(),
+  profTopup: () => openOp('topup'),
+  profWithdraw: () => openOp('withdraw'),
+  opConfirm: () => opConfirm(),
+  addProduct: el => processBarcode(el.dataset.code),
+  addBag: el => addBag(el.dataset.code),
+  cat: el => { shopCat = el.dataset.id; renderCats(); },
+  inc: el => changeQty(el.dataset.code, 1),
+  dec: el => changeQty(el.dataset.code, -1),
+  qtyKb: el => openQtyPad(el.dataset.code),
+  clear: () => clearCart(),
+  pay: () => openPayment(),
+  tab: el => setPayTab(el.dataset.tab),
+  verifyAge: () => verifyAge(),
+  payCard: () => doPay('card'),
+  payStore: () => doPay('store'),
+  receiptDone: () => receiptDone(),
+  viewReceipt: el => openReceiptView(+el.dataset.idx),
+  downloadReceipt: () => downloadReceipt(),
+  staffLogin: () => { closeModal('staffModal'); openAdmin('products'); },
+  staffSkip: () => { pendingBarcode = null; closeModal('staffModal'); },
+  adminOpen: () => openAdmin(isStaff() ? adminTab : 'products'),
+  adminClose: () => adminClose(),
+  admLogin: () => admLogin(),
+  admLogout: () => admLogout(),
+  admTab: el => { adminTab = el.dataset.tab; renderAdmin(); },
+  newProduct: () => openProductForm(null, ''),
+  editProduct: el => { const p = adminProducts.find(x => x.barcode === el.dataset.code); if (p) openProductForm(p); },
+  pUnit: el => { pUnitSel = el.dataset.unit; renderProductChips(); },
+  pCat: el => { pCatSel = el.dataset.id; renderProductChips(); },
+  saveProduct: () => saveProduct(),
+  deleteProduct: () => deleteProduct(),
+  newCat: () => openCatForm(null),
+  editCat: el => openCatForm(categories.find(c => String(c.id) === el.dataset.id)),
+  saveCat: () => saveCat(),
+  deleteCat: () => deleteCat(),
+  saveStore: () => saveStore(),
+  saveBag: el => saveBag(el.dataset.id),
+  zoomUp: () => changeZoom(5),
+  zoomDown: () => changeZoom(-5),
+  soundToggle: () => { soundOn = !soundOn; localStorage.setItem('cd_sound', soundOn ? '1' : '0'); renderAdminScreen(); },
+  kbClose: () => kbClose(),
+  close: el => closeModal(el.dataset.modal),
+  confirmYes: () => answerConfirm(true),
+  confirmNo: () => answerConfirm(false)
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const fn = ACTIONS[el.dataset.act];
+  if (fn) fn(el);
+});
+
+// Поля меняются через setFieldRaw -> событие input
+document.addEventListener('input', e => {
+  if (e.target.id === 'searchInput') renderSearch();
+  else if (e.target.id === 'admSearch') renderAdminList();
+  else if (e.target.id === 'opAmount') updateOpPreview();
+});
+
+// ================= Старт =================
+if (sb) {
+  sb.auth.onAuthStateChange(async (event, session) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      setRaw('newPin', ''); setRaw('newPin2', '');
+      openModal('newPinModal');
+      return;
+    }
+    if (event === 'SIGNED_OUT') me = null;
+    await refreshAuth(session);
+  });
+} else {
+  showToast('Не загрузилась библиотека Supabase (нужен интернет)');
+}
+
+applyZoom();
+renderAll();
+renderFsBanner();
+if (!fsOn()) setTimeout(() => openModal('fsModal'), 300);
+</script>
+</body>
+</html>
